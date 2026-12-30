@@ -1,5 +1,7 @@
 # 📈 Sales Forecasting Dashboard
 
+[![Python Tests](https://github.com/akshaychaturvedi01/sales-forecasting-dashboard/actions/workflows/tests.yml/badge.svg)](https://github.com/akshaychaturvedi01/sales-forecasting-dashboard/actions/workflows/tests.yml)
+
 A machine learning dashboard for forecasting monthly sales.
 
 ## Features
