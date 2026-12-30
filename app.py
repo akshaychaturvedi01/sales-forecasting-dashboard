@@ -5,6 +5,7 @@ import numpy as np
 from src.seasonal import seasonal_forecast
 from sklearn.metrics import mean_absolute_error
 from src.validation import rolling_validation
+from src.intervals import forecast_intervals
 
 from src.forecasting import (
     create_features,
@@ -185,6 +186,31 @@ try:
         else:
             forecast = generate_forecast(df, model_choice, months)
 
+        if model_choice == "Seasonal Linear Regression":
+            if len(df) >= 24 + 3 * months:
+                intervals = forecast_intervals(
+                    df, forecast, months
+                )
+
+                st.subheader("Forecast Uncertainty")
+
+                st.line_chart(
+                    intervals,
+                    x="Date",
+                    y=["Lower", "Forecast", "Upper"]
+                )
+
+                st.dataframe(intervals)
+
+                st.caption(
+                    "Approximate ranges based on historical "
+                    "forecast errors."
+                )
+            else:
+                st.info(
+                    "Upload more monthly history to estimate "
+                    "uncertainty ranges."
+                )
         st.subheader("Forecast Results")
         st.metric(
             "Forecast Units",
