@@ -2,7 +2,9 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 
-from src.seasonal import seasonal_forecast
+from src.seasonal import (
+    seasonal_forecast,
+    explain_seasonal_model )
 from sklearn.metrics import mean_absolute_error
 from src.validation import rolling_validation
 from src.intervals import forecast_intervals
@@ -210,6 +212,20 @@ try:
                 st.info(
                     "Upload more monthly history to estimate "
                     "uncertainty ranges."
+                )
+                if model_choice == "Seasonal Linear Regression":
+                    with st.expander("Model Explainability"):
+                        coefficients = explain_seasonal_model(df)
+
+                st.dataframe(coefficients)
+
+                st.bar_chart(
+                    coefficients.set_index("Feature")
+                )
+
+                st.caption(
+                    "Coefficients describe how the fitted "
+                    "model uses each feature."
                 )
         st.subheader("Forecast Results")
         st.metric(
