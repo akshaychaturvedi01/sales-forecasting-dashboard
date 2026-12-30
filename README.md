@@ -25,6 +25,7 @@ streamlit run app.py
 
 [Launch Sales Forecasting Dashboard](https://sales-forecasting-dashboard-a.streamlit.app/)
 
+
 ## How to Use
 
 1. Open the live dashboard.
@@ -32,3 +33,18 @@ streamlit run app.py
 3. Select a forecasting model.
 4. Choose the forecast period.
 5. Generate and download predictions.
+
+
+### Main Dashboard
+![Main Dashboard](images/dashboard.png)
+
+### Sales Forecast
+![Sales Forecast](images/forecast.png)
+
+### Model Comparison
+![Model Comparison](images/model-comparison.png)
+
+## Live Demo
+
+[Launch Dashboard](https://sales-forecasting-dashboard-a.streamlit.app/)
+>>>>>>> 0667890 (Add dashboard screenshots and live demo)
