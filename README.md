@@ -20,3 +20,7 @@ pip install -r requirements.txt
 ## Run
 
 streamlit run app.py
+
+## Live Demo
+
+[Launch Sales Forecasting Dashboard](https://sales-forecasting-dashboard-a.streamlit.app/)
