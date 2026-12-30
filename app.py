@@ -2,6 +2,10 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 
+from src.seasonal import seasonal_forecast
+from sklearn.metrics import mean_absolute_error
+from src.validation import rolling_validation
+
 from src.forecasting import (
     create_features,
     evaluate_models,
@@ -20,7 +24,11 @@ st.sidebar.header("Forecast Settings")
 
 model_choice = st.sidebar.selectbox(
     "Choose a model",
-    ["Linear Regression", "Random Forest"]
+    [
+        "Linear Regression",
+        "Random Forest",
+        "Seasonal Linear Regression"
+    ]
 )
 
 months = st.sidebar.slider("Forecast months", 1, 12, 3)
@@ -63,6 +71,10 @@ try:
         st.error("Provide one row per month without gaps.")
         st.stop()
 
+    if model_choice == "Seasonal Linear Regression" and len(df) < 26:
+        st.warning("Upload at least 26 months for seasonal forecasting.")
+        st.stop()
+
     st.subheader("Historical Sales")
     st.dataframe(df[["Date", "Sales"]])
 
@@ -75,11 +87,103 @@ try:
 
     if st.button("Generate Forecast", type="primary"):
         scores = evaluate_models(df)
+        if len(df) >= 26:
+            seasonal_test = seasonal_forecast(df.iloc[:-2], 2)
+
+            seasonal_mae = mean_absolute_error(
+                df["Sales"].iloc[-2:],
+                seasonal_test["Forecast"]
+        )
+
+            scores = pd.concat([
+                scores,
+                pd.DataFrame([{
+                    "Model": "Seasonal Linear Regression",
+                    "MAE": seasonal_mae
+        }])
+    ], ignore_index=True)
+
+               # Seasonal baseline evaluation
+        if len(df) >= 14:
+            baseline_predictions = df["Sales"].iloc[-14:-12].to_numpy()
+
+            baseline_mae = mean_absolute_error(
+                df["Sales"].iloc[-2:],
+                baseline_predictions
+            )
+
+            scores = pd.concat([
+                scores,
+                pd.DataFrame([{
+                    "Model": "Seasonal Baseline",
+                    "MAE": baseline_mae
+                }])
+            ], ignore_index=True)
 
         st.subheader("Model Comparison")
-        st.dataframe(scores)
+        st.dataframe(scores.sort_values("MAE"))
+                
+        if len(df) >= 36:
+            with st.expander("Rolling Validation Results"):
+                rolling_scores = rolling_validation(df)
 
-        forecast = generate_forecast(df, model_choice, months)
+                st.dataframe(rolling_scores)
+
+                average_scores = (
+                    rolling_scores.groupby("Model")["MAE"]
+                    .mean()
+                    .sort_values()
+                )
+
+                st.subheader("Average Validation MAE")
+
+                st.bar_chart(average_scores)
+
+                st.metric(
+                    "Lowest Average MAE",
+                    f"{average_scores.iloc[0]:,.2f}"
+                )
+
+                st.write("Best model", average_scores.index[0])
+
+        if len(df) >= 26:
+                st.subheader("Seasonal Model Accuracy")
+
+                test_data = df.iloc[-2:].copy()
+
+                test_forecast = seasonal_forecast(
+                    df.iloc[:-2], 2
+            )
+
+        comparison = pd.DataFrame({
+                "Date": test_data["Date"].to_numpy(),
+                "Actual Sales": test_data["Sales"].to_numpy(),
+                "Predicted Sales":
+                test_forecast["Forecast"].to_numpy()
+            })
+
+        comparison["Absolute Error"] = (
+                comparison["Actual Sales"]
+                - comparison["Predicted Sales"]
+            ).abs()
+
+        st.line_chart(
+                comparison,
+                x="Date",
+                y=["Actual Sales", "Predicted Sales"]
+            )
+
+        st.dataframe(comparison)
+
+        st.metric(
+                "Seasonal Model MAE",
+                f"{comparison['Absolute Error'].mean():,.2f}"
+            )
+
+        if model_choice == "Seasonal Linear Regression":
+            forecast = seasonal_forecast(df, months)
+        else:
+            forecast = generate_forecast(df, model_choice, months)
 
         st.subheader("Forecast Results")
         st.metric(
